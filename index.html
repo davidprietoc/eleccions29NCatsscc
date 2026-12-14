@@ -989,7 +989,7 @@ function start(d){
     l.on('click',e=>openPop(f.properties.id,l,e.latlng));
   }}).addTo(map);
   linesL=L.geoJSON(topojson.mesh(topo,topo.objects.municipis,(a,b)=>a!==b),{renderer:R,interactive:false,style:{color:'#2b2b2b',weight:.7,opacity:.55}}).addTo(map);
-  provL=L.geoJSON(topojson.mesh(topo,topo.objects.provincies),{renderer:R,interactive:false,style:{color:'#111',weight:1.8,opacity:.8}}).addTo(map);
+  provL=L.featureGroup([L.geoJSON(topojson.mesh(topo,topo.objects.provincies,(a,b)=>a!==b),{renderer:R,interactive:false,style:{color:'#111',weight:1.8,opacity:.8}}),L.geoJSON(topojson.mesh(topo,topo.objects.contorn),{renderer:R,interactive:false,style:{color:'#111',weight:1.8,opacity:.8}})]).addTo(map);
   window.__MUNF=topojson.feature(topo,topo.objects.municipis).features;
   map.fitBounds(geo.getBounds(),{padding:[10,10]});
   bindUI();render();
