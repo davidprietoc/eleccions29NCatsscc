@@ -744,6 +744,17 @@ h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 .biv .grid button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink);transform:scale(1.05)}
 .biv .grid button.dim{opacity:.35}
 .biv .grid button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scbtn{margin-top:10px;width:100%;border:1px solid var(--ink);background:var(--panel);color:var(--ink);font:600 13px Inter,sans-serif;padding:9px 12px;border-radius:10px;cursor:pointer;min-height:40px}
+.scbtn:hover{background:var(--soft)}
+#scm{position:fixed;inset:0;z-index:2500;background:rgba(10,8,12,.55);display:grid;place-items:center;padding:16px}
+#scm .box{background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);width:min(920px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px}
+#scm h2{margin:0;font-size:20px}#scm .sub{color:var(--muted);font-size:13px;margin-top:4px}
+#scm .x{float:right;border:0;background:var(--soft);color:var(--ink);border-radius:999px;width:36px;height:36px;font-size:20px;cursor:pointer}
+#scm .fig{position:relative;height:min(62vh,560px);margin-top:12px}
+#scm canvas{position:absolute;inset:0;width:100%;height:100%}
+#scm .stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:13px}
+#scm .stats b{font-family:"Space Grotesk",sans-serif;font-size:16px}
+#scm .cap{color:var(--muted);font-size:12px;margin-top:8px}
 .fl h2{display:flex;justify-content:space-between;align-items:center}
 .fl .rst{border:0;background:var(--soft);color:var(--ink);font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:999px;cursor:pointer;min-height:30px}
 .dual{position:relative;height:34px;margin:10px 4px 2px}
@@ -815,6 +826,7 @@ select{width:100%;font:14px Inter,sans-serif;padding:9px 10px;border-radius:10px
   </div>
 </aside>
 <div id="hover" hidden></div>
+<div id="scm" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="sct"><button class="x" id="scx" aria-label="Tanca">×</button><h2 id="sct"></h2><div class="sub" id="scs"></div><div class="fig"><canvas id="scc"></canvas></div><div class="stats" id="scst"></div><div class="cap" id="scc2"></div></div></div>
 
 <style>
 #hover{position:fixed;z-index:1500;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px;box-shadow:var(--shadow);white-space:nowrap}
@@ -858,8 +870,18 @@ const ORDER=['PSC','ERC','PP','FA','VOX','JUNTS','SALF'];
 const BIV={
  FAR:{n:'Front Ampli–Comuns × renda',y:'FA',x:'renda',yl:'Vot FA–Comuns',xl:'Renda per persona',pal:['#e8e8e8','#ace4e4','#5ac8c8','#dfb0d6','#a5add3','#5698b9','#be64ac','#8c62aa','#3b4994']},
  VXR:{n:'Vox × renda',y:'VOX',x:'renda',yl:'Vot Vox',xl:'Renda per persona',pal:['#e8e8e8','#b5c0da','#6c83b5','#b8d6be','#90b2b3','#567994','#73ae80','#5a9178','#2a5a5b']},
- EFA:{n:'ERC × Front Ampli–Comuns',y:'FA',x:'ERC',yl:'Vot FA–Comuns',xl:'Vot ERC',pal:['#e8e8e8','#e4d9ac','#c8b35a','#cbb8d7','#c8ada0','#af8e53','#9972af','#976b82','#804d36']}
+ EFA:{n:'ERC × Front Ampli–Comuns',y:'FA',x:'ERC',yl:'Vot FA–Comuns',xl:'Vot ERC',pal:['#e8e8e8','#e4d9ac','#c8b35a','#cbb8d7','#c8ada0','#af8e53','#9972af','#976b82','#804d36']},
+ TRV:{n:'Trasvàs: caiguda FA–Comuns × pujada ERC',yl:'Caiguda FA–Comuns',xl:'Pujada ERC',yfem:1,xfem:1,yu:'p.',xu:'p.',fy:o=>-dc(o,'FA'),fx:o=>dc(o,'ERC'),sc:1,
+   note:'Canvis en punts sobre el cens (23J → 29N), per neutralitzar la pujada de la participació. Cantonada superior dreta (fosc): FA–Comuns cau molt i ERC puja molt, el patró compatible amb un trasvàs. Seccions no comparables, excloses.',
+   pal:['#e8e8e8','#f3d3a0','#f5a300','#dcbfd0','#d9a37e','#c9772a','#a3195b','#8e2b45','#5a1a1f']},
+ S23:{n:'Sumar 2023 × pujada ERC',yl:'Vot Sumar 2023',xl:'Pujada ERC',yu:'%',xu:'p.',xfem:1,fy:o=>o.p23.FA,fx:o=>dc(o,'ERC'),sc:1,
+   note:'Vot de Sumar el 23J (% sobre vàlids) i pujada d’ERC en punts sobre el cens. Cantonada superior dreta (fosc): on Sumar era fort i ERC ha crescut més.',
+   pal:['#e8e8e8','#f3d3a0','#f5a300','#dcbfd0','#d9a37e','#c9772a','#a3195b','#8e2b45','#5a1a1f']},
+ FVX:{n:'Control: caiguda FA–Comuns × pujada Vox',yl:'Caiguda FA–Comuns',xl:'Pujada Vox',yfem:1,xfem:1,yu:'p.',xu:'p.',fy:o=>-dc(o,'FA'),fx:o=>dc(o,'VOX'),sc:1,
+   note:'Mapa de control. Cantonada superior dreta (fosc): FA–Comuns cau molt i Vox puja molt; on passa això, la caiguda de FA no s’explica només per ERC.',
+   pal:['#e8e8e8','#c8e6b5','#4caf2a','#dcbfd0','#a9b98c','#3f8a2c','#a3195b','#6d4a3a','#2e3b1c']}
 };
+function dc(o,k){return o.comp&&o.c23&&o.c26?100*o[k]/o.c26-100*o[k+'23']/o.c23:null}
 const fmt=(x,d=1)=>x==null||isNaN(x)?'–':x.toLocaleString('ca-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fint=x=>x==null?'–':Math.round(x).toLocaleString('ca-ES');
 const sgn=(x,d=1)=>x==null||isNaN(x)?'–':(x>0?'+':x<0?'−':'±')+fmt(Math.abs(x),d);
@@ -913,8 +935,8 @@ function val(o,g=state.g,k=state.k){
   if(g==='abs')return k==='A26'?o.abs26:(o.comp&&o.abs23!=null?o.abs26-o.abs23:null);
   return null;
 }
-function bvx(o,b){return b.x==='renda'?o.renda:o.p26[b.x]}
-function bvy(o,b){return o.p26[b.y]}
+function bvx(o,b){return b.fx?b.fx(o):b.x==='renda'?o.renda:o.p26[b.x]}
+function bvy(o,b){return b.fy?b.fy(o):o.p26[b.y]}
 /* ---------- classes ---------- */
 function q(a,p){if(!a.length)return null;const i=(a.length-1)*p,l=Math.floor(i),h=Math.ceil(i);return a[l]+(a[h]-a[l])*(i-l)}
 function mix(hex,t){const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const o=c.map(v=>t<=1?Math.round(255+(v-255)*t):Math.round(v*(2-t)));return '#'+o.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('')}
@@ -1008,23 +1030,63 @@ function summary(){
     <div class="sub" style="margin-top:6px">${fint(T[k])} vots el 29N${k!=='SALF'?` · ${fint(T[k+'23'])} el 23J (${fmt(p23(k))} %)`:' · no es presentava el 23J'}</div>`;}
   else if(state.g==='abs'){const a=100-100*T.v26/T.c26,b=100-100*T.v23/T.c23;
     h=`<h2>Abstenció a Catalunya</h2><div class="sub">Electors que no van votar sobre el cens (sense vot exterior)</div><div class="big"><b class="num">${state.k==='A26'?fmt(a)+' %':sgn(a-b)+' p.'}</b><span class="delta ${a-b<=0?'up':'down'}">${state.k==='A26'?sgn(a-b)+' p. vs 23J':'23J: '+fmt(b)+' %'}</span></div>`;}
-  else{const b=BIV[state.k];h=`<h2>${esc(b.n)}</h2><div class="sub">Cada secció es classifica en terços (baix, mitjà, alt) de les dues variables a tot Catalunya.</div>`}
-  h+='<div class="leg">'+legend()+'</div>';$('sum').innerHTML=h;
+  else{const b=BIV[state.k];h=`<h2>${esc(b.n)}</h2><div class="sub">Cada secció es classifica en terços (baix, mitjà, alt) de les dues variables a tot Catalunya.</div>${b.sc?'<button class="scbtn" id="scbtn">Gràfic de dispersió de les seccions</button>':''}`}
+  h+='<div class="leg">'+legend()+'</div>';$('sum').innerHTML=h;const sb=$('scbtn');if(sb)sb.onclick=scatter;
 }
 function legend(){
   if(CL.type==='seq'){const e=[CL.min,...CL.br,CL.max];return CL.cols.map((c,i)=>`<div class="row"><span class="sw" style="background:${c}"></span>${fmt(e[i])} – ${fmt(e[i+1])} %</div>`).join('')+`<div class="row"><span class="sw nd"></span>Sense dades</div>`}
   if(CL.type==='div'){const abs=state.g==='abs';
     return CL.parts.slice().reverse().map(p=>`<div class="row"><span class="sw" style="background:${p.c}"></span>${sgn(p.a)} a ${sgn(p.b)} p.</div>`).join('')+
     `<div class="row"><span class="sw nd"></span>No comparable o sense dades</div><div class="note">${abs?'Blau: l’abstenció baixa. Taronja: puja.':'Grisos: el partit perd pes. Verds: en guanya. Com més fosc, més gran és el canvi.'}</div>`}
-  const b=BIV[state.k],xf=v=>b.x==='renda'?fint(v)+' €':fmt(v)+' %',yf=v=>fmt(v)+' %';
-  const cells=[];for(let yi=2;yi>=0;yi--)for(let xi=0;xi<3;xi++){const i=yi*3+xi,on=state.cells.has(i);cells.push(`<button type="button" data-i="${i}" class="${on?'on':''} ${state.cells.size&&!on?'dim':''}" style="background:${b.pal[i]}" title="${['Baix','Mitjà','Alt'][yi]} ${esc(b.yl)} · ${['baixa','mitjana','alta'][xi]} ${esc(b.xl)}" aria-pressed="${on}"></button>`)}
+  const b=BIV[state.k],U=(u,v)=>u==='p.'?sgn(v)+' p.':u==='€'||(!u&&b.x==='renda')?fint(v)+' €':fmt(v)+' %',xf=v=>U(b.xu||(b.x==='renda'?'€':'%'),v),yf=v=>U(b.yu||'%',v);
+  const cells=[];for(let yi=2;yi>=0;yi--)for(let xi=0;xi<3;xi++){const i=yi*3+xi,on=state.cells.has(i);cells.push(`<button type="button" data-i="${i}" class="${on?'on':''} ${state.cells.size&&!on?'dim':''}" style="background:${b.pal[i]}" title="${esc(b.yl)} ${(b.yfem?['baixa','mitjana','alta']:['baix','mitjà','alt'])[yi]} · ${esc(b.xl)} ${(b.xfem||b.x==='renda'?['baixa','mitjana','alta']:['baix','mitjà','alt'])[xi]}" aria-pressed="${on}"></button>`)}
   return `<div class="biv"><div class="grid">${cells.join('')}</div><div class="ax"><b>↑ ${esc(b.yl)}</b><br>terços: &lt;${yf(CL.ty[0])} · ${yf(CL.ty[0])}–${yf(CL.ty[1])} · &gt;${yf(CL.ty[1])}<br><br><b>→ ${esc(b.xl)}</b><br>terços: &lt;${xf(CL.tx[0])} · ${xf(CL.tx[0])}–${xf(CL.tx[1])} · &gt;${xf(CL.tx[1])}</div></div>
-  <div class="leg"><div class="note">${b.x==='renda'?'Cantonada superior esquerra: vot alt amb renda baixa. Cantonada superior dreta: vot alt amb renda alta.':'Cantonada superior esquerra: FA–Comuns alt i ERC baix. Cantonada inferior dreta: ERC alt i FA–Comuns baix. Fosc: tots dos alts.'}</div></div>`;
+  <div class="leg"><div class="note">${b.note?esc(b.note):b.x==='renda'?'Cantonada superior esquerra: vot alt amb renda baixa. Cantonada superior dreta: vot alt amb renda alta.':'Cantonada superior esquerra: FA–Comuns alt i ERC baix. Cantonada inferior dreta: ERC alt i FA–Comuns baix. Fosc: tots dos alts.'}</div></div>`;
 }
 function bivLabel(o){const b=BIV[state.k],x=bvx(o,b),y=bvy(o,b);if(x==null||y==null)return null;
   const xi=x<CL.tx[0]?0:x<CL.tx[1]?1:2,yi=y<CL.ty[0]?0:y<CL.ty[1]?1:2;
-  const L1=['baix','mitjà','alt'],L2=b.x==='renda'?['baixa','mitjana','alta']:['baix','mitjà','alt'];
+  const L1=b.yfem?['baixa','mitjana','alta']:['baix','mitjà','alt'],L2=b.xfem||b.x==='renda'?['baixa','mitjana','alta']:['baix','mitjà','alt'];
   return {c:b.pal[yi*3+xi],t:`${b.yl} ${L1[yi]} · ${b.xl} ${L2[xi]}`};}
+/* ---------- gràfic de dispersió ---------- */
+function scatter(){
+  const b=BIV[state.k],pts=[];
+  for(const o of Object.values(REC)){if(o.nod)continue;const x=bvx(o,b),y=bvy(o,b);if(x==null||y==null||isNaN(x)||isNaN(y))continue;pts.push({x,y,w:o.c26,c:b.pal[(y<CL.ty[0]?0:y<CL.ty[1]?1:2)*3+(x<CL.tx[0]?0:x<CL.tx[1]?1:2)]})}
+  // estadístics ponderats pel cens
+  let W=0,mx=0,my=0;for(const p of pts){W+=p.w;mx+=p.w*p.x;my+=p.w*p.y}mx/=W;my/=W;
+  let sxx=0,syy=0,sxy=0;for(const p of pts){const a=p.x-mx,c=p.y-my;sxx+=p.w*a*a;syy+=p.w*c*c;sxy+=p.w*a*c}
+  const r=sxy/Math.sqrt(sxx*syy),bs=sxy/sxx,a0=my-bs*mx;
+  const sorted=k=>pts.map(p=>p[k]).sort((u,v)=>u-v),X=sorted('x'),Y=sorted('y');
+  const lo=(A)=>q(A,.005),hi=(A)=>q(A,.995);
+  const ext=(A)=>{const l=lo(A),h=hi(A),pad=(h-l)*.06;return [l-pad,h+pad]};
+  const [x0,x1]=ext(X),[y0,y1]=ext(Y);
+  $('sct').textContent=b.n;$('scs').textContent=`Cada punt és una secció censal (${fint(pts.length)}), amb mida segons el cens. Les línies discontínues marquen els terços del mapa.`;
+  const U=(u,v)=>u==='p.'?sgn(v)+' p.':u==='€'?fint(v)+' €':fmt(v)+' %';
+  $('scst').innerHTML=`<span>Correlació (ponderada pel cens): <b>${fmt(r,2)}</b></span><span>Pendent de la recta: <b>${fmt(bs,2)}</b> (${esc(b.yl)} per cada punt de ${esc(b.xl)})</span><span>Mitjana ${esc(b.xl)}: <b>${U(b.xu||'%',mx)}</b></span><span>Mitjana ${esc(b.yl)}: <b>${U(b.yu||'%',my)}</b></span>`;
+  $('scc2').textContent='Una correlació mostra que dos canvis coincideixen als mateixos llocs; no demostra que les mateixes persones hagin canviat el vot. S’han retallat els valors extrems (0,5 % per cada banda) per llegibilitat.';
+  $('scm').hidden=false;
+  const cv=$('scc');
+  const draw=()=>{const R_=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=R_.width*dpr;cv.height=R_.height*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+    const Wd=R_.width,Hd=R_.height,m={l:54,r:14,t:10,b:42},pw=Wd-m.l-m.r,ph=Hd-m.t-m.b;
+    const sx=v=>m.l+(v-x0)/(x1-x0)*pw,sy=v=>m.t+(1-(v-y0)/(y1-y0))*ph;
+    const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink').trim(),mut=css.getPropertyValue('--muted').trim(),line=css.getPropertyValue('--line').trim();
+    g.clearRect(0,0,Wd,Hd);g.font='12px Inter,sans-serif';g.fillStyle=mut;g.strokeStyle=line;g.lineWidth=1;
+    const ticks=(a,b,n)=>{const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const k=[1,2,5,10].find(f=>(b-a)/(st*f)<=n)*st;const out=[];for(let v=Math.ceil(a/k)*k;v<=b;v+=k)out.push(+v.toFixed(6));return out};
+    for(const v of ticks(x0,x1,Wd<520?4:8)){g.beginPath();g.moveTo(sx(v),m.t);g.lineTo(sx(v),m.t+ph);g.stroke();g.textAlign='center';g.fillText(fmt(v,Math.abs(v)<10&&v%1?1:0),sx(v),m.t+ph+16)}
+    for(const v of ticks(y0,y1,Hd<380?5:9)){g.beginPath();g.moveTo(m.l,sy(v));g.lineTo(m.l+pw,sy(v));g.stroke();g.textAlign='right';g.fillText(fmt(v,Math.abs(v)<10&&v%1?1:0),m.l-6,sy(v)+4)}
+    if(x0<0&&x1>0){g.strokeStyle=mut;g.beginPath();g.moveTo(sx(0),m.t);g.lineTo(sx(0),m.t+ph);g.stroke()}
+    if(y0<0&&y1>0){g.strokeStyle=mut;g.beginPath();g.moveTo(m.l,sy(0));g.lineTo(m.l+pw,sy(0));g.stroke()}
+    g.save();g.beginPath();g.rect(m.l,m.t,pw,ph);g.clip();
+    g.globalAlpha=.7;for(const p of pts){const rr=Math.max(1.2,Math.min(4,Math.sqrt(p.w)/14));g.fillStyle=p.c;g.beginPath();g.arc(sx(p.x),sy(p.y),rr,0,6.283);g.fill()}
+    g.globalAlpha=1;g.setLineDash([5,4]);g.strokeStyle=ink;g.lineWidth=1;
+    for(const t of CL.tx){g.beginPath();g.moveTo(sx(t),m.t);g.lineTo(sx(t),m.t+ph);g.stroke()}
+    for(const t of CL.ty){g.beginPath();g.moveTo(m.l,sy(t));g.lineTo(m.l+pw,sy(t));g.stroke()}
+    g.setLineDash([]);g.strokeStyle='#8a1538';g.lineWidth=2.5;g.beginPath();g.moveTo(sx(x0),sy(a0+bs*x0));g.lineTo(sx(x1),sy(a0+bs*x1));g.stroke();g.restore();
+    g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='center';g.fillText(`→ ${b.xl} (${b.xu||'%'})`,m.l+pw/2,Hd-6);
+    g.save();g.translate(14,m.t+ph/2);g.rotate(-Math.PI/2);g.fillText(`↑ ${b.yl} (${b.yu||'%'})`,0,0);g.restore();};
+  draw();const ro=new ResizeObserver(draw);ro.observe(cv);
+  const close=()=>{$('scm').hidden=true;ro.disconnect()};$('scx').onclick=close;$('scm').onclick=e=>{if(e.target.id==='scm')close()};
+  document.addEventListener('keydown',function k(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',k)}});
+}
 /* ---------- filtre ---------- */
 let fRAF=0;
 function restyle(){cancelAnimationFrame(fRAF);fRAF=requestAnimationFrame(()=>{geo.setStyle(styleF);if(sel)sel.setStyle({weight:3,color:'#111'});fcount()})}
@@ -1068,7 +1130,7 @@ function hover(e,id){const o=rec(id),h=$('hover');if(!o)return;
 function dchip(d,comp){if(!comp||d==null)return '<span class="nc">n. c.</span>';return `<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${fmt(Math.abs(d))}</span>`}
 function popHTML(o){
   const code=`${String(o.d).padStart(2,'0')}-${String(o.s).padStart(3,'0')}`;
-  let tag='';if(state.g==='biv'){const z=bivLabel(o);if(z)tag=`<span class="pp-tag" style="background:${z.c};color:#111">${esc(z.t)}</span>`}
+  let tag='';if(state.g==='biv'){const z=bivLabel(o);if(z){const L_=(h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);return .2126*c[0]+.7152*c[1]+.0722*c[2]})(z.c);tag=`<span class="pp-tag" style="background:${z.c};color:${L_<.45?'#fff':'#111'}">${esc(z.t)}</span>`}}
   if(o.nod)return `<div class="pp-h"><h3>${esc(MUN[o.m]||o.m)}</h3><div class="s">Secció ${code}</div></div><div class="pp-f">${esc(o.nota||'Sense dades del 29N.')}</div>`;
   const pd=o.comp&&o.part23!=null?o.part26-o.part23:null;
   const mx=Math.max(...ORDER.map(k=>o.p26[k]||0))||1;
