@@ -8,7 +8,7 @@ Mapa protegit amb contrasenya dels resultats de les eleccions al Congrés del 29
 - **Bivariants** (terços de cada variable): Front Ampli–Comuns × renda per persona, Vox × renda per persona, ERC × Front Ampli–Comuns.
 - **Abstenció**: abstenció del 29N i canvi respecte al 23J (blau: baixa; taronja: puja).
 
-Cada secció té una fitxa amb participació, abstenció, renda i el resultat de cada partit amb el canvi respecte al 23J. El cercador troba municipis (amb fitxa municipal) i codis de secció.
+Cada capa té un filtre: un selector de rang (mínim i màxim) per veure només les seccions dins d’un interval, i als bivariants, caselles de la llegenda clicables per veure només les seccions d’una o més combinacions. Cada secció té una fitxa amb participació, abstenció, renda i el resultat de cada partit amb el canvi respecte al 23J. El cercador troba municipis (amb fitxa municipal) i codis de secció.
 
 ## Fonts
 - 29N: recompte provisional per mesa del Ministeri de l'Interior (nit electoral, sense vot exterior), agregat per secció per mapaelectoral.es.

@@ -739,7 +739,25 @@ h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 .leg .note{color:var(--muted);font-size:12px;margin-top:6px}
 .biv{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin-top:10px}
 .biv .grid{display:grid;grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,26px);gap:2px;transform:rotate(0)}
-.biv .grid span{border-radius:3px}
+.biv .grid button{border:0;border-radius:4px;padding:0;cursor:pointer;width:26px;height:26px;transition:transform .1s}
+.biv .grid button:hover{transform:scale(1.12)}
+.biv .grid button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink);transform:scale(1.05)}
+.biv .grid button.dim{opacity:.35}
+.biv .grid button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fl h2{display:flex;justify-content:space-between;align-items:center}
+.fl .rst{border:0;background:var(--soft);color:var(--ink);font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:999px;cursor:pointer;min-height:30px}
+.dual{position:relative;height:34px;margin:10px 4px 2px}
+.dual .tr{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:4px;background:var(--line)}
+.dual .tr i{position:absolute;top:0;bottom:0;background:var(--acc);border-radius:4px}
+.dual input{position:absolute;left:-2px;right:-2px;width:calc(100% + 4px);top:5px;margin:0;height:24px;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}
+.dual input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:20px;height:20px;border-radius:50%;background:var(--panel);border:2px solid var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer}
+.dual input::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:var(--panel);border:2px solid var(--acc);cursor:pointer}
+.dual input::-webkit-slider-runnable-track{background:transparent}
+.dual input::-moz-range-track{background:transparent}
+.fin{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.fin input{width:78px;font:16px Inter,sans-serif;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.fcount{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.fcount b{color:var(--ink);font-family:"Space Grotesk",sans-serif}
 .biv .ax{font-size:12px;color:var(--muted);line-height:1.35}
 .biv .ax b{color:var(--ink);font-weight:600}
 label.lb{display:block;font:600 12px Inter,sans-serif;color:var(--muted);margin:16px 0 6px}
@@ -783,6 +801,7 @@ select{width:100%;font:14px Inter,sans-serif;padding:9px 10px;border-radius:10px
     </div>
     <div class="chips" id="chips"></div>
     <div class="card" id="sum"></div>
+    <div class="card fl" id="flt"></div>
     <div class="card" id="mcard" hidden></div>
     <label class="lb" for="q">Cerca un municipi o una secció</label>
     <div class="search"><input id="q" type="text" placeholder="p. ex. Badalona o 0801501001" autocomplete="off"><div class="res" id="res"></div></div>
@@ -875,7 +894,8 @@ $('lockf').addEventListener('submit',async e=>{e.preventDefault();const p=$('pw'
 
 /* ---------- model ---------- */
 let D,REC={},MUN,COM,map,geo,linesL,provL,hl,baseL,sel=null;
-const state={g:'res',k:'FA'};
+const state={g:'res',k:'FA',f:null,cells:new Set()};
+function resetF(){state.f=null;state.cells.clear()}
 function rec(id){return REC[id]}
 function build(d){
   D=d.data;MUN=D.mun;COM=D.com;const F=D.f;
@@ -954,12 +974,17 @@ function start(d){
 }
 function setBase(n){if(baseL){baseL.remove();baseL=null}if(!n)return;
   baseL=L.tileLayer('https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/'+n+'/MON3857NW/{z}/{x}/{y}.png',{maxZoom:19,attribution:'Mapa base © <a href="https://www.icgc.cat">ICGC</a> · Seccionat INE 2025'}).addTo(map);baseL.bringToBack();}
+function cellOf(o){const b=BIV[state.k],x=bvx(o,b),y=bvy(o,b);if(o.nod||x==null||y==null)return null;return (y<CL.ty[0]?0:y<CL.ty[1]?1:2)*3+(x<CL.tx[0]?0:x<CL.tx[1]?1:2)}
+function passes(o){
+  if(state.g==='biv'){if(!state.cells.size)return true;const c=cellOf(o);return c!=null&&state.cells.has(c)}
+  if(!state.f)return true;const v=val(o);return v!=null&&v>=state.f[0]-1e-9&&v<=state.f[1]+1e-9}
 function styleF(f){const o=rec(f.properties.id),c=o?colorOf(o):null,op=+$('op').value;
+  if(c&&!passes(o))return {fillColor:c,fillOpacity:0,color:'#9a958f',weight:.25,opacity:.35};
   return c?{fillColor:c,fillOpacity:op,color:'#ffffff',weight:.35,opacity:.7}:{fillColor:'#ffffff',fillOpacity:.08,color:'#9a958f',weight:.5,opacity:.7}}
 function render(){
   if(state.g==='biv')bivClasses();else classes();
   geo.setStyle(styleF);if(sel)sel.setStyle({weight:3,color:'#111'});
-  chips();summary();if(map._popup&&map._popup.isOpen()&&sel)openPop(sel.feature.properties.id,sel,map._popup.getLatLng());
+  chips();summary();filterUI();if(map._popup&&map._popup.isOpen()&&sel)openPop(sel.feature.properties.id,sel,map._popup.getLatLng());
 }
 /* ---------- panell ---------- */
 function chips(){
@@ -969,7 +994,7 @@ function chips(){
   if(state.g==='biv')for(const [k,b] of Object.entries(BIV))h+=`<button class="chip ${state.k===k?'on':''}" data-k="${k}"><i style="background:linear-gradient(135deg,${b.pal[8]} 50%,${b.pal[2]} 50%)"></i>${esc(b.n)}</button>`;
   if(state.g==='abs')for(const [k,n] of [['A26','Abstenció 29N'],['DA','Canvi d’abstenció vs 23J']])h+=`<button class="chip ${state.k===k?'on':''}" data-k="${k}"><i style="background:#5b4b8a"></i>${n}</button>`;
   $('chips').innerHTML=h;
-  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.k=b.dataset.k;render()});
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.k=b.dataset.k;resetF();render()});
 }
 function totals(filter){const t={c26:0,v26:0,va26:0,c23:0,v23:0,va23:0};ORDER.forEach(k=>{t[k]=0;t[k+'23']=0});
   for(const o of Object.values(REC)){if(filter&&!filter(o))continue;for(const k in t)t[k]+=o[k]||0}return t}
@@ -992,7 +1017,7 @@ function legend(){
     return CL.parts.slice().reverse().map(p=>`<div class="row"><span class="sw" style="background:${p.c}"></span>${sgn(p.a)} a ${sgn(p.b)} p.</div>`).join('')+
     `<div class="row"><span class="sw nd"></span>No comparable o sense dades</div><div class="note">${abs?'Blau: l’abstenció baixa. Taronja: puja.':'Grisos: el partit perd pes. Verds: en guanya. Com més fosc, més gran és el canvi.'}</div>`}
   const b=BIV[state.k],xf=v=>b.x==='renda'?fint(v)+' €':fmt(v)+' %',yf=v=>fmt(v)+' %';
-  const cells=[];for(let yi=2;yi>=0;yi--)for(let xi=0;xi<3;xi++)cells.push(`<span style="background:${b.pal[yi*3+xi]}" title="${['Baix','Mitjà','Alt'][yi]} ${esc(b.yl)} · ${['baixa','mitjana','alta'][xi]} ${esc(b.xl)}"></span>`);
+  const cells=[];for(let yi=2;yi>=0;yi--)for(let xi=0;xi<3;xi++){const i=yi*3+xi,on=state.cells.has(i);cells.push(`<button type="button" data-i="${i}" class="${on?'on':''} ${state.cells.size&&!on?'dim':''}" style="background:${b.pal[i]}" title="${['Baix','Mitjà','Alt'][yi]} ${esc(b.yl)} · ${['baixa','mitjana','alta'][xi]} ${esc(b.xl)}" aria-pressed="${on}"></button>`)}
   return `<div class="biv"><div class="grid">${cells.join('')}</div><div class="ax"><b>↑ ${esc(b.yl)}</b><br>terços: &lt;${yf(CL.ty[0])} · ${yf(CL.ty[0])}–${yf(CL.ty[1])} · &gt;${yf(CL.ty[1])}<br><br><b>→ ${esc(b.xl)}</b><br>terços: &lt;${xf(CL.tx[0])} · ${xf(CL.tx[0])}–${xf(CL.tx[1])} · &gt;${xf(CL.tx[1])}</div></div>
   <div class="leg"><div class="note">${b.x==='renda'?'Cantonada superior esquerra: vot alt amb renda baixa. Cantonada superior dreta: vot alt amb renda alta.':'Cantonada superior esquerra: FA–Comuns alt i ERC baix. Cantonada inferior dreta: ERC alt i FA–Comuns baix. Fosc: tots dos alts.'}</div></div>`;
 }
@@ -1000,6 +1025,35 @@ function bivLabel(o){const b=BIV[state.k],x=bvx(o,b),y=bvy(o,b);if(x==null||y==n
   const xi=x<CL.tx[0]?0:x<CL.tx[1]?1:2,yi=y<CL.ty[0]?0:y<CL.ty[1]?1:2;
   const L1=['baix','mitjà','alt'],L2=b.x==='renda'?['baixa','mitjana','alta']:['baix','mitjà','alt'];
   return {c:b.pal[yi*3+xi],t:`${b.yl} ${L1[yi]} · ${b.xl} ${L2[xi]}`};}
+/* ---------- filtre ---------- */
+let fRAF=0;
+function restyle(){cancelAnimationFrame(fRAF);fRAF=requestAnimationFrame(()=>{geo.setStyle(styleF);if(sel)sel.setStyle({weight:3,color:'#111'});fcount()})}
+function fcount(){let n=0,e=0,N=0,E=0;for(const o of Object.values(REC)){if(o.nod)continue;N++;E+=o.c26;if(colorOf(o)&&passes(o)){n++;e+=o.c26}}
+  const el=document.querySelector('.fcount');if(el)el.innerHTML=`<b>${fint(n)}</b> de ${fint(N)} seccions · <b>${fmt(e/1e3,0)}</b> mil electors (${fmt(100*e/E)} % del cens)`;}
+function filterUI(){
+  const box=$('flt');
+  if(state.g==='biv'){box.innerHTML=`<h2>Filtra per casella<button class="rst" id="frst" ${state.cells.size?'':'hidden'}>Mostra-les totes</button></h2><div class="sub">Clica una o més caselles de la llegenda per veure només les seccions d’aquella combinació.</div><div class="fcount"></div>`;
+    document.querySelectorAll('#sum .biv .grid button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;state.cells.has(i)?state.cells.delete(i):state.cells.add(i);summary();filterUI();restyle()});
+    const r=$('frst');if(r)r.onclick=()=>{state.cells.clear();summary();filterUI();restyle()};fcount();return;}
+  const vals=Object.values(REC).map(o=>val(o)).filter(v=>v!=null);
+  const lo=Math.floor(Math.min(...vals)*10)/10,hi=Math.ceil(Math.max(...vals)*10)/10,u=state.g==='res'||(state.g==='abs'&&state.k==='A26')?'%':'p.';
+  const f=state.f||[lo,hi];
+  box.innerHTML=`<h2>Filtra per valor<button class="rst" id="frst" ${state.f?'':'hidden'}>Tot el rang</button></h2><div class="sub">Mostra només les seccions dins d’aquest interval.</div>
+  <div class="dual"><div class="tr"><i id="ftr"></i></div><input type="range" id="fa" min="${lo}" max="${hi}" step="0.1" value="${f[0]}" aria-label="Valor mínim"><input type="range" id="fb" min="${lo}" max="${hi}" step="0.1" value="${f[1]}" aria-label="Valor màxim"></div>
+  <div class="fin"><span>De</span><input id="ta" inputmode="decimal" value="${fmt(f[0])}" aria-label="Mínim"><span>a</span><input id="tb" inputmode="decimal" value="${fmt(f[1])}" aria-label="Màxim"><span>${u}</span></div><div class="fcount"></div>`;
+  const A=$('fa'),B=$('fb'),TA=$('ta'),TB=$('tb'),TR=$('ftr');
+  const paint=()=>{const a=+A.value,b=+B.value;TR.style.left=(100*(a-lo)/(hi-lo||1))+'%';TR.style.right=(100-100*(b-lo)/(hi-lo||1))+'%'};
+  const apply=(a,b,fromText)=>{a=Math.max(lo,Math.min(hi,a));b=Math.max(lo,Math.min(hi,b));if(a>b)[a,b]=[b,a];
+    A.value=a;B.value=b;if(!fromText){TA.value=fmt(a);TB.value=fmt(b)}paint();
+    state.f=(a<=lo+1e-9&&b>=hi-1e-9)?null:[a,b];$('frst').hidden=!state.f;restyle()};
+  A.oninput=()=>{if(+A.value>+B.value)A.value=B.value;apply(+A.value,+B.value)};
+  B.oninput=()=>{if(+B.value<+A.value)B.value=A.value;apply(+A.value,+B.value)};
+  const num=s=>parseFloat(String(s).replace(/\s/g,'').replace('−','-').replace(',','.'));
+  const txt=()=>{const a=num(TA.value),b=num(TB.value);if(!isNaN(a)&&!isNaN(b))apply(a,b,true)};
+  TA.onchange=txt;TB.onchange=txt;TA.onkeydown=TB.onkeydown=e=>{if(e.key==='Enter')txt()};
+  $('frst').onclick=()=>{state.f=null;filterUI();restyle()};
+  paint();fcount();
+}
 /* ---------- hover i fitxa ---------- */
 function layerText(o){
   if(state.g==='biv'){const z=bivLabel(o);return z?z.t:'Sense dades'}
@@ -1009,7 +1063,7 @@ function layerText(o){
   return state.k==='A26'?`Abstenció: <b>${fmt(v)} %</b>`:`Abstenció: <b>${sgn(v)} p.</b>`;
 }
 function hover(e,id){const o=rec(id),h=$('hover');if(!o)return;
-  h.innerHTML=`${esc(MUN[o.m]||o.m)} · ${String(o.d).padStart(2,'0')}-${String(o.s).padStart(3,'0')}<br>${layerText(o)}`;
+  h.innerHTML=`${esc(MUN[o.m]||o.m)} · ${String(o.d).padStart(2,'0')}-${String(o.s).padStart(3,'0')}<br>${layerText(o)}${passes(o)?'':' <span style="color:var(--muted)">· fora del filtre</span>'}`;
   h.hidden=false;const x=e.originalEvent.clientX,y=e.originalEvent.clientY;h.style.left=(x+14)+'px';h.style.top=(y+14)+'px';}
 function dchip(d,comp){if(!comp||d==null)return '<span class="nc">n. c.</span>';return `<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${fmt(Math.abs(d))}</span>`}
 function popHTML(o){
@@ -1061,7 +1115,7 @@ function mobileMin(){if(innerWidth<=760)$('panel').classList.add('min')}
 function bindUI(){
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
     const g=b.dataset.g;const keep=(g==='res'||g==='dif')&&ORDER.includes(state.k)&&!(g==='dif'&&state.k==='SALF');
-    state.g=g;if(!keep)state.k=g==='biv'?'FAR':g==='abs'?'A26':'FA';render()});
+    state.g=g;resetF();if(!keep)state.k=g==='biv'?'FAR':g==='abs'?'A26':'FA';render()});
   $('q').addEventListener('input',search);
   $('base').onchange=e=>setBase(e.target.value);
   $('lines').onchange=e=>{e.target.value==='mun'?linesL.addTo(map):linesL.remove();provL.bringToFront()};
